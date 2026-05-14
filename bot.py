@@ -24,6 +24,20 @@ gif_file_ids = cache["gifs"]
 
 print(f"Loaded {len(photo_file_ids)} photos, {len(video_file_ids)} videos, {len(gif_file_ids)} GIFs")
 
+async def show_menu(chat_id, ctx):
+    keyboard = [
+        [InlineKeyboardButton("📸 Pics", callback_data="pics"),
+         InlineKeyboardButton("🎬 Vids", callback_data="vids")],
+        [InlineKeyboardButton("🎭 GIFs", callback_data="gifs"),
+         InlineKeyboardButton("ℹ️ Info", callback_data="info")],
+        [InlineKeyboardButton("✉️ Message Creator", callback_data="msg_creator")]
+    ]
+    await ctx.bot.send_message(
+        chat_id=chat_id,
+        text="Choose an option:",
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
 async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     keyboard = [
         [InlineKeyboardButton("📸 Pics", callback_data="pics"),
@@ -45,14 +59,16 @@ async def button_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     if data == "pics":
         if photo_file_ids:
-            fid = random.choice(photo_file_ids)
-            await ctx.bot.forward_message(
-                chat_id=query.message.chat_id,
-                from_chat_id=CHANNEL_ID,
-                message_id=fid
-            )
+            selected = random.sample(photo_file_ids, min(5, len(photo_file_ids)))
+            for fid in selected:
+                await ctx.bot.forward_message(
+                    chat_id=query.message.chat_id,
+                    from_chat_id=CHANNEL_ID,
+                    message_id=fid
+                )
         else:
             await query.message.reply_text("No photos available yet!")
+        await show_menu(query.message.chat_id, ctx)
 
     elif data == "vids":
         if video_file_ids:
@@ -64,6 +80,7 @@ async def button_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             )
         else:
             await query.message.reply_text("No videos available yet!")
+        await show_menu(query.message.chat_id, ctx)
 
     elif data == "gifs":
         if gif_file_ids:
@@ -75,6 +92,7 @@ async def button_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             )
         else:
             await query.message.reply_text("No GIFs available yet!")
+        await show_menu(query.message.chat_id, ctx)
 
     elif data == "info":
         await query.message.reply_text(
@@ -86,6 +104,7 @@ async def button_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "✉️ Message Creator — Send feedback",
             parse_mode="Markdown"
         )
+        await show_menu(query.message.chat_id, ctx)
 
     elif data == "msg_creator":
         await query.message.reply_text(
@@ -102,6 +121,7 @@ async def receive_creator_msg(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         parse_mode="Markdown"
     )
     await update.message.reply_text("✅ Message sent to the creator!")
+    await show_menu(update.effective_chat.id, ctx)
     return ConversationHandler.END
 
 async def handle_channel_post(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
